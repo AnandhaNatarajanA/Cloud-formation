@@ -1,0 +1,42 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "Launch a basic web server (EC2 instance) for a project."
+
+Parameters:
+  InstanceType:
+    Description: "WebServer EC2 instance type"
+    Type: "String"
+    Default: "t2.micro"
+    AllowedValues: [ "t2.micro", "t2.small", "t2.medium" ]
+    ConstraintDescription: "must be a valid EC2 instance type."
+  
+  LatestAmiId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Default: "/aws/service/ami-amazon-linux-latest/amzn2-ami-hvm-x86_64-gp2"
+    Description: "The latest Amazon Linux 2 AMI ID"
+
+Resources:
+  WebServerInstance:
+    Type: "AWS::EC2::Instance"
+    Properties:
+      InstanceType: !Ref InstanceType
+      ImageId: !Ref LatestAmiId
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          yum update -y
+          yum install -y httpd
+          systemctl start httpd
+          systemctl enable httpd
+          echo "<html><body><h1>Hello World from CloudFormation!</h1></body></html>" > /var/www/html/index.html
+      Tags:
+        - Key: "Name"
+          Value: "ProjectWebServer"
+
+Outputs:
+  PublicIp:
+    Description: "Public IP address of the newly created web server"
+    Value: !GetAtt WebServerInstance.PublicIp
+  
+  WebsiteURL:
+    Description: "URL for the web server"
+    Value: !Sub "http://${WebServerInstance.PublicIp}"
